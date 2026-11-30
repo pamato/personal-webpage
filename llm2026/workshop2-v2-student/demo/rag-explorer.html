@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG explorer: what comes back, and does it hold the answer?</title>
+<style>
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-400.ttf);font-weight:400}
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-500.ttf);font-weight:500}
+@font-face{font-family:"PlexMono";src:url(../fonts/ibm-plex-mono-400.ttf);font-weight:400}
+@font-face{font-family:"PlexMono";src:url(../fonts/ibm-plex-mono-500.ttf);font-weight:500}
+:root{--paper:#f6f4ef;--surface:#fffefb;--sunk:#efece5;--ink:#1f1e1b;--ink-2:#4a4843;--muted:#77736b;--faint:#b4afa5;--rule:#e3dfd7;--rule-2:#cfcac0;
+ --int:#2d5f8b;--int-t:#e2ebf4;--ana:#3d7a57;--ana-t:#e1eee5;--rev:#a94f36;--rev-t:#f4e3dc;--bad:#b23a3a;--bad-t:#f6e1e0;--prep:#a8741a;--prep-t:#f5ebd8;
+ --sans:"Plex",system-ui,sans-serif;--mono:"PlexMono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:18px;line-height:1.35;padding:12px 20px;overflow:hidden;display:flex;flex-direction:column;gap:9px}
+.lab{font-family:var(--mono);font-size:15px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select,input[type=text]{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule-2);border-radius:6px;padding:6px 10px}
+select{font-size:17px;max-width:300px}
+input[type=text]{font-size:18px;flex:1;min-width:400px}
+input:focus,select:focus{outline:2px solid var(--int);outline-offset:1px}
+button{font:inherit;font-size:17px;font-weight:500;border-radius:999px;padding:6px 16px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}
+button.pre{background:var(--surface);color:var(--ink-2);border-color:var(--rule-2);font-weight:400}
+button.pre.on{border-color:var(--int);color:var(--int);background:var(--int-t);font-weight:500}
+button.seg{border-radius:6px;background:var(--surface);color:var(--ink-2);border-color:var(--rule-2);font-weight:400;padding:6px 13px}
+button.seg.on{background:var(--int);border-color:var(--int);color:#fff;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+.status{font-family:var(--mono);font-size:15px;color:var(--muted)}
+.status b{color:var(--ink);font-weight:500}
+.chip{display:inline-flex;font-family:var(--mono);font-size:15px;padding:2px 10px;border-radius:999px;background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+.chip.ex{background:var(--prep-t);color:var(--prep)}
+.chip.live{background:var(--ana-t);color:var(--ana)}
+.chip.bad{background:var(--bad-t);color:var(--bad)}
+.msg{border-radius:6px;padding:8px 14px;font-size:17px;border:1.5px solid var(--bad);background:var(--bad-t);color:var(--bad);display:none;white-space:pre-wrap}
+.msg.show{display:block}
+.msg.info{border-color:var(--rule-2);background:var(--sunk);color:var(--ink-2)}
+.main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;gap:8px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:10px 14px}
+#results{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+.res{display:grid;grid-template-columns:44px 1fr;gap:10px;background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--rule-2);border-radius:6px;padding:6px 12px}
+.res.gold{background:var(--ana-t);border-color:var(--ana);border-left-width:6px}
+.res .rk{font-family:var(--mono);font-size:24px;font-weight:500;color:var(--ink-2)}
+.res.gold .rk{color:var(--ana)}
+.res .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:15px;color:var(--muted)}
+.res .hd b{font-size:17px;color:var(--ink);font-weight:500}
+.res .tx{font-size:16px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.verdict{font-size:19px;font-weight:500;padding:8px 14px;border-radius:6px}
+.verdict.ok{background:var(--ana-t);color:var(--ana)}
+.verdict.no{background:var(--bad-t);color:var(--bad)}
+.verdict.na{background:var(--sunk);color:var(--ink-2);font-weight:400}
+.lesson{font-size:18px;color:var(--ink);border-left:4px solid var(--int);padding:4px 12px;background:var(--int-t);border-radius:0 6px 6px 0}
+.tokbar{height:18px;background:var(--sunk);border-radius:3px;overflow:hidden;display:flex}
+.tokbar i{display:block;height:100%}
+#prompt{flex:1;min-height:0;margin:0;font-family:var(--mono);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;overflow:auto;color:var(--ink-2);background:var(--sunk);border-radius:6px;padding:10px 12px}
+#prompt .ins{color:var(--int)}
+#prompt .q{color:var(--ink);font-weight:500}
+#prompt .gd{background:#c9e4d2;color:var(--ink)}
+.big{font-size:30px;font-weight:500;letter-spacing:-.01em}
+</style></head><body>
+<div class="row" style="justify-content:space-between">
+  <div class="row"><span class="lab">Understanding Society, Wave 17 questionnaire · 1,885 chunks</span><span class="status" id="keystat">key: not checked</span></div>
+  <span class="status" id="loadstat">loading index…</span>
+</div>
+<div class="row">
+  <input type="text" id="q" spellcheck="false" placeholder="Type a question about the questionnaire, or pick a preset">
+  <button id="go">Search</button>
+</div>
+<div class="row" id="presets"></div>
+<div class="row">
+  <span class="lab">Strategy</span>
+  <span class="row" id="strat" style="gap:6px"></span>
+  <label style="display:inline-flex;gap:8px;align-items:center" class="lab">k <input type="range" id="k" min="1" max="10" value="5" style="width:150px;accent-color:#2d5f8b"> <b id="kv" style="font-size:20px;color:var(--ink)">5</b></label>
+  <label class="lab" style="display:inline-flex;gap:8px;align-items:center">Module filter <select id="mod"></select></label>
+  <span class="row" id="srcrow" style="gap:6px"><span class="lab">Source</span><button class="seg on" data-src="rec">Recorded</button><button class="seg" data-src="live">Run live</button></span>
+</div>
+<div class="msg" id="err"></div>
+<div class="main">
+  <div class="col">
+    <div class="row" style="justify-content:space-between"><span class="lab">What comes back · top k</span><span id="badge"></span></div>
+    <div id="results"></div>
+    <div class="verdict na" id="verdict">Pick a preset or type a question.</div>
+    <div class="lesson" id="lesson" style="display:none"></div>
+  </div>
+  <div class="col">
+    <div class="row" style="justify-content:space-between"><span class="lab">What the model will receive</span><span class="status" id="tokline"></span></div>
+    <div class="tokbar" id="tokbar" title="Share of the prompt: instruction, retrieved chunks, question"></div>
+    <div class="status" id="poll"></div>
+    <pre id="prompt">The assembled prompt appears here.</pre>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const STRATS=[['dense','Dense'],['keyword','Keyword (BM25)'],['hybrid','Hybrid (RRF)'],['rerank','Rerank']];
+const SHORT={SCGHQB:'Worries at night',JBHAS:'Paid work last week',JBOFF:'No paid work: what next',SCLFSAT2:'Satisfied with income'};
+const INSTR='Answer the question about the Understanding Society Wave 17 questionnaire using only the numbered extracts below. Name the variable that holds the answer. If the extracts do not contain it, say so.';
+let D=null,PRE=null,N=0,VEC=null,MODS=[],TOK=[],DL=[],DF=null,AVG=0;
+let strat='dense',src='rec',preset=-1,ENV=null,lastQ=null,lastRes=null,qcache={};
+
+/* ---- decoding: float16 little-endian base64 -> Float32Array ---- */
+function half(h){const s=h&0x8000?-1:1,e=(h>>10)&0x1f,f=h&0x3ff;
+  if(e===0)return s*Math.pow(2,-14)*(f/1024);
+  if(e===31)return f?NaN:s*Infinity;
+  return s*Math.pow(2,e-15)*(1+f/1024)}
+function decodeF16(b64){const bin=atob(b64),n=bin.length>>1,dv=new DataView(new ArrayBuffer(n*2));
+  for(let i=0;i<n*2;i++)dv.setUint8(i,bin.charCodeAt(i));
+  const o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=half(dv.getUint16(i*2,true));return o}
+function l2(v){let s=0;for(let i=0;i<v.length;i++)s+=v[i]*v[i];s=Math.sqrt(s)||1;for(let i=0;i<v.length;i++)v[i]/=s;return v}
+
+/* ---- data ---- */
+function cleanMod(m){m=(m||'').replace(/\s+Page \d+ of \d+$/,'');return m||'(no module)'}
+async function loadData(){
+  if(location.protocol==='file:'){throw new Error('This page was opened from a file. The browser cannot read the data files from file://. Serve the course folder over localhost (python3 -m http.server) and open the deck from http://localhost:8000/ .')}
+  const [a,b]=await Promise.all([fetch('data/usoc_index_256.json').then(r=>r.json()),fetch('data/rag_presets.json').then(r=>r.json())]);
+  D=a;PRE=b.presets;N=D.chunks.length;
+  const all=decodeF16(D.vectors_f16_b64),d=D.dimensions;VEC=new Float32Array(all.length);
+  for(let i=0;i<N;i++){const v=all.slice(i*d,(i+1)*d);l2(v);VEC.set(v,i*d)}
+  D.chunks.forEach(c=>c.mod=cleanMod(c.module));
+  // BM25 index
+  TOK=D.chunks.map(c=>(c.chunk.toLowerCase().match(/[a-z0-9]+/g)||[]));DL=TOK.map(t=>t.length);AVG=DL.reduce((a,b)=>a+b,0)/N;DF=new Map();
+  TOK.forEach(t=>{new Set(t).forEach(w=>DF.set(w,(DF.get(w)||0)+1))});
+  TOK=TOK.map(t=>{const m=new Map();t.forEach(w=>m.set(w,(m.get(w)||0)+1));return m});
+  const cnt={};D.chunks.forEach(c=>cnt[c.mod]=(cnt[c.mod]||0)+1);
+  MODS=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x]||x.localeCompare(y));
+  $('mod').innerHTML='<option value="">All modules (no filter)</option>'+MODS.map(m=>`<option value="${esc(m)}">${esc(m)} (${cnt[m]})</option>`).join('');
+}
+function bm25(q,allowed){const qt=[...new Set(q.toLowerCase().match(/[a-z0-9]+/g)||[])],k1=1.5,b=.75,out=[];
+  const idf=qt.map(w=>{const n=DF.get(w)||0;return Math.log((N-n+.5)/(n+.5)+1)});
+  for(let i=0;i<N;i++){if(allowed&&!allowed(i))continue;let s=0;const tf=TOK[i];
+    qt.forEach((w,j)=>{const f=tf.get(w);if(f)s+=idf[j]*f*(k1+1)/(f+k1*(1-b+b*DL[i]/AVG))});
+    if(s>0)out.push({i,score:s})}
+  return out.sort((x,y)=>y.score-x.score)}
+function denseRank(qv,allowed){const d=D.dimensions,out=[];
+  for(let i=0;i<N;i++){if(allowed&&!allowed(i))continue;let s=0,o=i*d;for(let j=0;j<d;j++)s+=VEC[o+j]*qv[j];out.push({i,score:s})}
+  return out.sort((x,y)=>y.score-x.score)}
+function rrf(a,b){const m=new Map();[a,b].forEach(l=>l.slice(0,50).forEach((r,k)=>m.set(r.i,(m.get(r.i)||0)+1/(60+k+1))));
+  return [...m].map(([i,score])=>({i,score})).sort((x,y)=>y.score-x.score)}
+
+/* ---- key + embedding ---- */
+function parseEnv(txt){const o={};txt.split(/\r?\n/).forEach(l=>{l=l.trim();if(!l||l[0]==='#')return;l=l.replace(/^export\s+/,'');const i=l.indexOf('=');if(i<1)return;let k=l.slice(0,i).trim(),v=l.slice(i+1).trim();
+  if((v[0]==='"'&&v.endsWith('"'))||(v[0]==="'"&&v.endsWith("'")))v=v.slice(1,-1);else v=v.replace(/\s+#.*$/,'');o[k]=v});return o}
+async function loadEnv(){throw new Error('Live API calls require the presenter demo. Use the recorded examples here.')}
+async function keyStatus(){$('keystat').textContent='Student version · recorded examples'}
+async function embed(text){
+  if(qcache[text])return qcache[text];
+  const env=await loadEnv(),key=env.OPENROUTER_API_KEY;if(!key)throw new Error('OPENROUTER_API_KEY was not found in .env.');
+  let r;try{r=await fetch('https://openrouter.ai/api/v1/embeddings',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'openai/text-embedding-3-large',input:[text],dimensions:D.dimensions})})}catch(e){throw new Error('Network error: '+e.message+'. Check your connection and that the endpoint is reachable.')}
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j=null}
+  if(!r.ok){const m=j&&j.error&&(j.error.message||j.error)||t.slice(0,300);throw new Error(`API error ${r.status}: ${typeof m==='string'?m:JSON.stringify(m)}`)}
+  if(!j||!j.data||!j.data[0])throw new Error('The API returned no embedding'+(j&&j.error?': '+(j.error.message||JSON.stringify(j.error)):'.'));
+  return qcache[text]=l2(Float32Array.from(j.data[0].embedding))}
+
+/* ---- UI ---- */
+function showErr(m,info){const e=$('err');e.textContent=m;e.classList.toggle('show',!!m);e.classList.toggle('info',!!info)}
+function renderControls(){
+  $('presets').innerHTML='<span class="lab">Presets</span>'+PRE.map((p,i)=>`<button class="pre${i===preset?' on':''}" data-p="${i}" title="${esc(p.query)}">${i+1} · ${esc(SHORT[p.gold]||p.gold)} <span class="status">${esc(p.gold)}</span></button>`).join('');
+  $('strat').innerHTML=STRATS.map(([k,l])=>`<button class="seg${k===strat?' on':''}" data-s="${k}">${l}</button>`).join('');
+  document.querySelectorAll('#srcrow .seg').forEach(b=>b.classList.toggle('on',b.dataset.src===src));
+  $('srcrow').style.display=preset>=0?'':'none'}
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;preset=+b.dataset.p;$('q').value=PRE[preset].query;src='rec';renderControls();run()};
+$('strat').onclick=e=>{const b=e.target.closest('button');if(!b)return;strat=b.dataset.s;renderControls();run()};
+$('srcrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;src=b.dataset.src;renderControls();run()};
+$('k').oninput=()=>{$('kv').textContent=$('k').value;draw()};
+$('mod').onchange=()=>run();
+$('go').onclick=()=>{if(preset>=0&&$('q').value.trim()!==PRE[preset].query)preset=-1;renderControls();run()};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('go').click()}});
+$('q').addEventListener('input',()=>{if(preset>=0&&$('q').value.trim()!==PRE[preset].query){preset=-1;renderControls()}});
+
+let full=[],recorded=false,note='';
+async function run(){
+  showErr('');const q=$('q').value.trim();if(!q){return}
+  const mod=$('mod').value,allowed=mod?(i=>D.chunks[i].mod===mod):null,P=preset>=0?PRE[preset]:null;
+  recorded=false;note='';
+  try{
+    if(strat==='rerank'){
+      if(!P){full=[];showErr('The Rerank strategy needs the Python cross-encoder (ms-marco-MiniLM-L6-v2), which cannot run in the browser here. It is available for the four presets only.',true);lastQ=q;draw();return}
+      if(mod){full=[];showErr('Recorded results cover the whole index. Set the module filter to all to see the recorded rerank.',true);lastQ=q;draw();return}
+    }
+    if(P&&src==='rec'&&!mod){full=P[strat].map(r=>({i:r.i,score:r.score}));recorded=true}
+    else if(strat==='keyword'){full=bm25(q,allowed)}
+    else{
+      $('go').disabled=true;const qv=await embed(q);
+      const dn=denseRank(qv,allowed);
+      full=strat==='dense'?dn:rrf(dn,bm25(q,allowed))}
+    if(P&&src==='rec'&&mod)note='Module filter on: results are computed live, not recorded.';
+  }catch(e){full=[];showErr(e.message)}
+  $('go').disabled=false;lastQ=q;draw()}
+
+function draw(){
+  const q=lastQ,P=preset>=0&&$('q').value.trim()===PRE[preset].query?PRE[preset]:null,k=+$('k').value;
+  $('loadstat').textContent=D?`${N} chunks · ${D.dimensions} d vectors · cosine`:'';
+  $('badge').innerHTML=!full.length?'':recorded?'<span class="chip ex">Recorded 25 Nov 2026</span>':'<span class="chip live">Computed live in your browser</span>';
+  const top=full.slice(0,k),gold=P?new Set(P.gold_idx):new Set();
+  const fmt=s=>strat==='keyword'?s.toFixed(2):strat==='hybrid'?s.toFixed(4):strat==='rerank'?s.toFixed(2):s.toFixed(3);
+  $('results').innerHTML=top.map((r,n)=>{const c=D.chunks[r.i];
+    return `<div class="res${gold.has(r.i)?' gold':''}"><div class="rk">${n+1}</div><div><div class="hd"><b>${esc(c.variable_name)}</b><span>${esc(c.mod)}</span><span>score ${fmt(r.score)}</span><span>p.${c.source_page}</span>${gold.has(r.i)?'<span class="chip live">the answer</span>':''}</div><div class="tx">${esc(c.chunk)}</div></div></div>`}).join('')||'<div class="status" style="padding:10px">No results to show.</div>';
+  const v=$('verdict');
+  if(P&&full.length){
+    const pos=full.findIndex(r=>gold.has(r.i));
+    if(pos>=0&&pos<k){v.className='verdict ok';v.textContent=`Answer found at rank ${pos+1}`}
+    else{v.className='verdict no';v.textContent=`Answer not in top ${k}`+(pos>=0?` (it first appears at rank ${pos+1})`:'')}
+  }else if(full.length){v.className='verdict na';v.textContent='Typed query: no gold answer is known, so read the chunks yourself. Does the top k hold the answer?'}
+  else{v.className='verdict na';v.textContent=q?'':'Pick a preset or type a question.'}
+  const L=$('lesson');if(P&&full.length){L.style.display='';L.textContent=P.lesson}else L.style.display='none';
+  // prompt
+  const pr=$('prompt');
+  if(!top.length){pr.textContent='The assembled prompt appears here.';$('tokline').textContent='';$('tokbar').innerHTML='';$('poll').textContent='';return}
+  const head=INSTR+'\n\n',ex=top.map((r,n)=>`[${n+1}] (${D.chunks[r.i].chunk_id} · ${D.chunks[r.i].variable_name}) ${D.chunks[r.i].chunk}`);
+  const tail='\n\nQuestion: '+q;
+  const lens=[head.length,...ex.map(e=>e.length+1),tail.length];const total=lens.reduce((a,b)=>a+b,0);
+  pr.innerHTML=`<span class="ins">${esc(head)}</span>`+ex.map((e,n)=>(gold.has(top[n].i)?`<span class="gd">${esc(e)}</span>`:esc(e))).join('\n')+`<span class="q">${esc(tail)}</span>`;
+  const t=Math.round(total/4);$('tokline').innerHTML=`<b>≈ ${t.toLocaleString('en-GB')} tokens</b> (${total.toLocaleString('en-GB')} characters ÷ 4)`;
+  let bar=`<i style="width:${head.length/total*100}%;background:var(--int)" title="instruction"></i>`;
+  top.forEach((r,n)=>{bar+=`<i style="width:${(ex[n].length+1)/total*100}%;background:${gold.has(r.i)?'var(--ana)':'var(--faint)'};border-left:2px solid var(--surface)"></i>`});
+  bar+=`<i style="width:${tail.length/total*100}%;background:var(--ink)" title="question"></i>`;$('tokbar').innerHTML=bar;
+  const ctx=ex.reduce((a,e)=>a+e.length+1,0);
+  if(P){const g=top.filter(r=>gold.has(r.i)).length;const gc=top.reduce((a,r,n)=>a+(gold.has(r.i)?ex[n].length+1:0),0);
+    $('poll').innerHTML=`Bar: <b style="color:var(--int)">instruction</b> · <b style="color:var(--ana)">chunks holding the answer</b> · <b>other chunks</b> · question. Retrieved text: ${g} of ${top.length} chunks hold the answer; the other ${top.length-g} are context the model must read past (${Math.round((ctx-gc)/4).toLocaleString('en-GB')} tokens).`}
+  else $('poll').innerHTML='Bar: <b style="color:var(--int)">instruction</b> · retrieved chunks (grey) · question. Every extra chunk is extra context to read past.';
+  if(note)$('poll').innerHTML+=' '+esc(note);
+}
+// iframe focus hand-back (as in the W1 demo)
+try{const pw=window.parent;if(pw&&pw!==window){
+  const get=Object.getOwnPropertyDescriptor(pw.Document.prototype,'activeElement').get;
+  Object.defineProperty(pw.document,'activeElement',{configurable:true,get(){const a=get.call(pw.document);return a&&a===window.frameElement?pw.document.body:a}});
+  const isTxt=t=>t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='checkbox'));
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&isTxt(e.target)){e.target.blur();pw.focus();e.preventDefault();return}
+    if(isTxt(e.target)||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(['ArrowRight','ArrowLeft','PageDown','PageUp'].includes(e.key)||(e.key===' '&&e.target===document.body)){e.preventDefault();pw.dispatchEvent(new pw.KeyboardEvent('keydown',{key:e.key,bubbles:true,cancelable:true}))}})}}catch(err){}
+(async()=>{
+  try{await loadData();renderControls();keyStatus();$('loadstat').textContent=`${N} chunks · ${D.dimensions} d vectors · cosine`;
+    preset=0;$('q').value=PRE[0].query;renderControls();run()}
+  catch(e){showErr(e.message);$('loadstat').textContent='data not loaded'}})();
+</script></body></html>

@@ -1,0 +1,895 @@
+{
+ "note": "Recorded on 25 Nov 2026. Dense: text-embedding-3-large at 256 dimensions, cosine. Keyword: BM25 (rank_bm25). Hybrid: reciprocal rank fusion (k=60) of the top 50 of each. Rerank: cross-encoder/ms-marco-MiniLM-L6-v2 over the hybrid top 20.",
+ "presets": [
+  {
+   "query": "Does the survey ask whether worries keep people awake at night?",
+   "gold": "SCGHQB",
+   "gold_idx": [
+    1506
+   ],
+   "dense": [
+    {
+     "i": 1506,
+     "variable": "SCGHQB",
+     "score": 0.632
+    },
+    {
+     "i": 351,
+     "variable": "WRYNOFOOD",
+     "score": 0.539
+    },
+    {
+     "i": 1503,
+     "variable": "SCSF6C",
+     "score": 0.525
+    },
+    {
+     "i": 319,
+     "variable": "XPHSDB",
+     "score": 0.524
+    },
+    {
+     "i": 1509,
+     "variable": "SCGHQE",
+     "score": 0.514
+    },
+    {
+     "i": 355,
+     "variable": "ATELESS",
+     "score": 0.513
+    },
+    {
+     "i": 1501,
+     "variable": "SCSF6A",
+     "score": 0.511
+    },
+    {
+     "i": 1505,
+     "variable": "SCGHQA",
+     "score": 0.503
+    },
+    {
+     "i": 1498,
+     "variable": "SCSF4A",
+     "score": 0.496
+    },
+    {
+     "i": 703,
+     "variable": "MHCOND",
+     "score": 0.495
+    }
+   ],
+   "keyword": [
+    {
+     "i": 1559,
+     "variable": "LATE",
+     "score": 14.46
+    },
+    {
+     "i": 903,
+     "variable": "NBWAKESFH",
+     "score": 14.293
+    },
+    {
+     "i": 6,
+     "variable": "ADDRCHCKWEB2TEXT",
+     "score": 10.359
+    },
+    {
+     "i": 843,
+     "variable": "NBSLEEP",
+     "score": 10.178
+    },
+    {
+     "i": 114,
+     "variable": "EMAILINTRO",
+     "score": 10.174
+    },
+    {
+     "i": 1808,
+     "variable": "WIVPRSNT",
+     "score": 9.756
+    },
+    {
+     "i": 18,
+     "variable": "CORESWHO",
+     "score": 9.369
+    },
+    {
+     "i": 319,
+     "variable": "XPHSDB",
+     "score": 8.829
+    },
+    {
+     "i": 1624,
+     "variable": "NCRRFIN",
+     "score": 8.13
+    },
+    {
+     "i": 248,
+     "variable": "CHDEVASK",
+     "score": 7.674
+    }
+   ],
+   "hybrid": [
+    {
+     "i": 319,
+     "variable": "XPHSDB",
+     "score": 0.0303
+    },
+    {
+     "i": 1559,
+     "variable": "LATE",
+     "score": 0.0292
+    },
+    {
+     "i": 903,
+     "variable": "NBWAKESFH",
+     "score": 0.0288
+    },
+    {
+     "i": 1808,
+     "variable": "WIVPRSNT",
+     "score": 0.0258
+    },
+    {
+     "i": 1615,
+     "variable": "NCRRINTRO",
+     "score": 0.023
+    },
+    {
+     "i": 1772,
+     "variable": "HASEMAIL",
+     "score": 0.0226
+    },
+    {
+     "i": 315,
+     "variable": "NEEDLINK",
+     "score": 0.0201
+    },
+    {
+     "i": 1506,
+     "variable": "SCGHQB",
+     "score": 0.0164
+    },
+    {
+     "i": 351,
+     "variable": "WRYNOFOOD",
+     "score": 0.0161
+    },
+    {
+     "i": 1503,
+     "variable": "SCSF6C",
+     "score": 0.0159
+    }
+   ],
+   "rerank": [
+    {
+     "i": 1506,
+     "variable": "SCGHQB",
+     "score": -3.12
+    },
+    {
+     "i": 1559,
+     "variable": "LATE",
+     "score": -6.86
+    },
+    {
+     "i": 903,
+     "variable": "NBWAKESFH",
+     "score": -6.86
+    },
+    {
+     "i": 114,
+     "variable": "EMAILINTRO",
+     "score": -9.17
+    },
+    {
+     "i": 6,
+     "variable": "ADDRCHCKWEB2TEXT",
+     "score": -9.64
+    },
+    {
+     "i": 843,
+     "variable": "NBSLEEP",
+     "score": -9.99
+    },
+    {
+     "i": 351,
+     "variable": "WRYNOFOOD",
+     "score": -10.25
+    },
+    {
+     "i": 1498,
+     "variable": "SCSF4A",
+     "score": -10.25
+    },
+    {
+     "i": 1505,
+     "variable": "SCGHQA",
+     "score": -10.42
+    },
+    {
+     "i": 1503,
+     "variable": "SCSF6C",
+     "score": -10.57
+    }
+   ],
+   "gold_rank": {
+    "dense": 1,
+    "keyword": null,
+    "hybrid": 8,
+    "rerank": 1
+   },
+   "lesson": "No shared words with the answer: keyword search misses it, and fusing keyword with dense results pushes it down. The reranker restores it."
+  },
+  {
+   "query": "Who is asked whether they did any paid work last week?",
+   "gold": "JBHAS",
+   "gold_idx": [
+    1178,
+    1848
+   ],
+   "dense": [
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 0.706
+    },
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 0.68
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": 0.636
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 0.635
+    },
+    {
+     "i": 106,
+     "variable": "EMPLOY",
+     "score": 0.624
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": 0.597
+    },
+    {
+     "i": 1181,
+     "variable": "JOBCODECHK",
+     "score": 0.592
+    },
+    {
+     "i": 1475,
+     "variable": "FTPTCHK",
+     "score": 0.592
+    },
+    {
+     "i": 1210,
+     "variable": "JBPAIDWHO",
+     "score": 0.588
+    },
+    {
+     "i": 1477,
+     "variable": "NOTWCHK",
+     "score": 0.581
+    }
+   ],
+   "keyword": [
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 17.104
+    },
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 14.396
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": 12.269
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 12.033
+    },
+    {
+     "i": 1855,
+     "variable": "JBSOC00",
+     "score": 11.739
+    },
+    {
+     "i": 300,
+     "variable": "RENTINC",
+     "score": 10.323
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": 9.996
+    },
+    {
+     "i": 1131,
+     "variable": "NXTST",
+     "score": 9.72
+    },
+    {
+     "i": 1179,
+     "variable": "JBOFF",
+     "score": 8.574
+    },
+    {
+     "i": 874,
+     "variable": "LCHALFH",
+     "score": 8.526
+    }
+   ],
+   "hybrid": [
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 0.0325
+    },
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 0.0325
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 0.0312
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": 0.031
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": 0.029
+    },
+    {
+     "i": 1131,
+     "variable": "NXTST",
+     "score": 0.0286
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": 0.0276
+    },
+    {
+     "i": 1475,
+     "variable": "FTPTCHK",
+     "score": 0.0265
+    },
+    {
+     "i": 106,
+     "variable": "EMPLOY",
+     "score": 0.0253
+    },
+    {
+     "i": 1179,
+     "variable": "JBOFF",
+     "score": 0.0249
+    }
+   ],
+   "rerank": [
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 5.96
+    },
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 5.67
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 0.24
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": -0.9
+    },
+    {
+     "i": 1179,
+     "variable": "JBOFF",
+     "score": -1.17
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": -1.18
+    },
+    {
+     "i": 1855,
+     "variable": "JBSOC00",
+     "score": -1.35
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": -4.59
+    },
+    {
+     "i": 1338,
+     "variable": "EPROSH",
+     "score": -7.83
+    },
+    {
+     "i": 300,
+     "variable": "RENTINC",
+     "score": -8.06
+    }
+   ],
+   "gold_rank": {
+    "dense": 1,
+    "keyword": 1,
+    "hybrid": 1,
+    "rerank": 1
+   },
+   "lesson": "Wording overlaps with the question text: every strategy finds it."
+  },
+  {
+   "query": "What happens if someone says they did not do paid work last week?",
+   "gold": "JBOFF",
+   "gold_idx": [
+    1179,
+    1849
+   ],
+   "dense": [
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 0.564
+    },
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 0.558
+    },
+    {
+     "i": 1131,
+     "variable": "NXTST",
+     "score": 0.552
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": 0.547
+    },
+    {
+     "i": 1316,
+     "variable": "OWEARNNOTH",
+     "score": 0.528
+    },
+    {
+     "i": 106,
+     "variable": "EMPLOY",
+     "score": 0.504
+    },
+    {
+     "i": 1172,
+     "variable": "REASEND",
+     "score": 0.503
+    },
+    {
+     "i": 1181,
+     "variable": "JOBCODECHK",
+     "score": 0.503
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 0.494
+    },
+    {
+     "i": 1166,
+     "variable": "NEXTSTAT",
+     "score": 0.492
+    }
+   ],
+   "keyword": [
+    {
+     "i": 1855,
+     "variable": "JBSOC00",
+     "score": 17.056
+    },
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 15.332
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": 13.33
+    },
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 13.035
+    },
+    {
+     "i": 1131,
+     "variable": "NXTST",
+     "score": 12.93
+    },
+    {
+     "i": 658,
+     "variable": "RLWEAR",
+     "score": 12.903
+    },
+    {
+     "i": 663,
+     "variable": "RLFRIENDS",
+     "score": 12.125
+    },
+    {
+     "i": 659,
+     "variable": "RLMARG",
+     "score": 11.854
+    },
+    {
+     "i": 662,
+     "variable": "RLSAVE",
+     "score": 11.854
+    },
+    {
+     "i": 1166,
+     "variable": "NEXTSTAT",
+     "score": 10.776
+    }
+   ],
+   "hybrid": [
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 0.0323
+    },
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 0.032
+    },
+    {
+     "i": 1131,
+     "variable": "NXTST",
+     "score": 0.0313
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": 0.0291
+    },
+    {
+     "i": 1166,
+     "variable": "NEXTSTAT",
+     "score": 0.0286
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": 0.0278
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": 0.0262
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": 0.0259
+    },
+    {
+     "i": 1522,
+     "variable": "SCWKIMP",
+     "score": 0.0258
+    },
+    {
+     "i": 1179,
+     "variable": "JBOFF",
+     "score": 0.0238
+    }
+   ],
+   "rerank": [
+    {
+     "i": 1848,
+     "variable": "JBHAS",
+     "score": 2.28
+    },
+    {
+     "i": 1178,
+     "variable": "JBHAS",
+     "score": 2.1
+    },
+    {
+     "i": 1179,
+     "variable": "JBOFF",
+     "score": -0.95
+    },
+    {
+     "i": 1326,
+     "variable": "JULKJB",
+     "score": -2.33
+    },
+    {
+     "i": 1522,
+     "variable": "SCWKIMP",
+     "score": -3.21
+    },
+    {
+     "i": 1325,
+     "variable": "JULK4WK",
+     "score": -4.12
+    },
+    {
+     "i": 1855,
+     "variable": "JBSOC00",
+     "score": -4.4
+    },
+    {
+     "i": 1851,
+     "variable": "PJULK4WK",
+     "score": -5.07
+    },
+    {
+     "i": 1125,
+     "variable": "EMPCHK",
+     "score": -5.13
+    },
+    {
+     "i": 1236,
+     "variable": "PVTPAY",
+     "score": -5.17
+    }
+   ],
+   "gold_rank": {
+    "dense": 11,
+    "keyword": 25,
+    "hybrid": 10,
+    "rerank": 3
+   },
+   "lesson": "The answer is about routing (what is asked next), which a similarity search does not see. The reranker helps; routing metadata would help more."
+  },
+  {
+   "query": "Is there a question about how satisfied people are with their income?",
+   "gold": "SCLFSAT2",
+   "gold_idx": [
+    1518
+   ],
+   "dense": [
+    {
+     "i": 1521,
+     "variable": "SCLFSATO",
+     "score": 0.553
+    },
+    {
+     "i": 1350,
+     "variable": "JBSAT",
+     "score": 0.552
+    },
+    {
+     "i": 1453,
+     "variable": "FINNOW",
+     "score": 0.52
+    },
+    {
+     "i": 161,
+     "variable": "CHSATCHRES",
+     "score": 0.518
+    },
+    {
+     "i": 1382,
+     "variable": "INTBENEFIT",
+     "score": 0.513
+    },
+    {
+     "i": 1288,
+     "variable": "JBRISE",
+     "score": 0.512
+    },
+    {
+     "i": 359,
+     "variable": "NVESTINTRO",
+     "score": 0.509
+    },
+    {
+     "i": 1522,
+     "variable": "SCWKIMP",
+     "score": 0.508
+    },
+    {
+     "i": 136,
+     "variable": "CHSATCHRES2",
+     "score": 0.501
+    },
+    {
+     "i": 1273,
+     "variable": "JSPAYW",
+     "score": 0.49
+    }
+   ],
+   "keyword": [
+    {
+     "i": 136,
+     "variable": "CHSATCHRES2",
+     "score": 14.573
+    },
+    {
+     "i": 161,
+     "variable": "CHSATCHRES",
+     "score": 14.573
+    },
+    {
+     "i": 1350,
+     "variable": "JBSAT",
+     "score": 14.357
+    },
+    {
+     "i": 1568,
+     "variable": "ARGM",
+     "score": 14.234
+    },
+    {
+     "i": 1490,
+     "variable": "RTAMTNEW",
+     "score": 13.308
+    },
+    {
+     "i": 135,
+     "variable": "CHSATPR2",
+     "score": 13.279
+    },
+    {
+     "i": 1425,
+     "variable": "CCJTP",
+     "score": 12.153
+    },
+    {
+     "i": 1382,
+     "variable": "INTBENEFIT",
+     "score": 12.009
+    },
+    {
+     "i": 184,
+     "variable": "HHGRIDCOMPLETE",
+     "score": 11.836
+    },
+    {
+     "i": 359,
+     "variable": "NVESTINTRO",
+     "score": 11.737
+    }
+   ],
+   "hybrid": [
+    {
+     "i": 1350,
+     "variable": "JBSAT",
+     "score": 0.032
+    },
+    {
+     "i": 161,
+     "variable": "CHSATCHRES",
+     "score": 0.0318
+    },
+    {
+     "i": 136,
+     "variable": "CHSATCHRES2",
+     "score": 0.0309
+    },
+    {
+     "i": 1382,
+     "variable": "INTBENEFIT",
+     "score": 0.0301
+    },
+    {
+     "i": 1521,
+     "variable": "SCLFSATO",
+     "score": 0.0294
+    },
+    {
+     "i": 135,
+     "variable": "CHSATPR2",
+     "score": 0.0292
+    },
+    {
+     "i": 359,
+     "variable": "NVESTINTRO",
+     "score": 0.0292
+    },
+    {
+     "i": 1490,
+     "variable": "RTAMTNEW",
+     "score": 0.0291
+    },
+    {
+     "i": 551,
+     "variable": "OCIMPB",
+     "score": 0.0264
+    },
+    {
+     "i": 1519,
+     "variable": "SCLFSAT3",
+     "score": 0.0247
+    }
+   ],
+   "rerank": [
+    {
+     "i": 1382,
+     "variable": "INTBENEFIT",
+     "score": -3.43
+    },
+    {
+     "i": 1350,
+     "variable": "JBSAT",
+     "score": -4.64
+    },
+    {
+     "i": 1490,
+     "variable": "RTAMTNEW",
+     "score": -5.13
+    },
+    {
+     "i": 161,
+     "variable": "CHSATCHRES",
+     "score": -5.27
+    },
+    {
+     "i": 136,
+     "variable": "CHSATCHRES2",
+     "score": -5.56
+    },
+    {
+     "i": 135,
+     "variable": "CHSATPR2",
+     "score": -5.84
+    },
+    {
+     "i": 551,
+     "variable": "OCIMPB",
+     "score": -7.2
+    },
+    {
+     "i": 347,
+     "variable": "CONINTRO",
+     "score": -7.34
+    },
+    {
+     "i": 1521,
+     "variable": "SCLFSATO",
+     "score": -7.9
+    },
+    {
+     "i": 359,
+     "variable": "NVESTINTRO",
+     "score": -8.27
+    }
+   ],
+   "gold_rank": {
+    "dense": null,
+    "keyword": null,
+    "hybrid": null,
+    "rerank": null
+   },
+   "lesson": "Chunking failure: this grid item was split from its shared stem ('How dissatisfied or satisfied are you with\u2026'), so its chunk reads only 'The income of your household'. No retrieval strategy can recover a stem the chunk does not contain."
+  }
+ ]
+}

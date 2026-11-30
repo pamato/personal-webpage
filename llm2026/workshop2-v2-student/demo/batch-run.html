@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One job, many calls: caching and the log</title>
+<style>
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-400.ttf);font-weight:400}
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-500.ttf);font-weight:500}
+@font-face{font-family:"PlexMono";src:url(../fonts/ibm-plex-mono-400.ttf);font-weight:400}
+@font-face{font-family:"PlexMono";src:url(../fonts/ibm-plex-mono-500.ttf);font-weight:500}
+:root{--paper:#f6f4ef;--surface:#fffefb;--sunk:#efece5;--ink:#1f1e1b;--ink-2:#4a4843;--muted:#77736b;--faint:#b4afa5;--rule:#e3dfd7;--rule-2:#cfcac0;
+ --int:#2d5f8b;--int-t:#e2ebf4;--ana:#3d7a57;--ana-t:#e1eee5;--rev:#a94f36;--rev-t:#f4e3dc;--bad:#b23a3a;--bad-t:#f6e1e0;--prep:#a8741a;--prep-t:#f5ebd8;
+ --sans:"Plex",system-ui,sans-serif;--mono:"PlexMono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:18px;line-height:1.35;padding:12px 20px;overflow:hidden}
+.wrap{display:flex;flex-direction:column;height:100%;gap:10px}
+.top{display:flex;gap:18px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+.top .ttl{font-weight:500;font-size:20px;margin-right:6px}
+.lab{font-family:var(--mono);font-size:15px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.seg{display:inline-flex;border:1.5px solid var(--rule-2);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--ink-2);padding:6px 16px;font-size:18px;font-weight:400}
+.seg button.on{background:var(--int);color:#fff;font-weight:500}
+.seg button:disabled{opacity:.5}
+select{font:inherit;font-size:18px;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule-2);border-radius:6px;padding:5px 8px}
+select:disabled{opacity:.5}
+button{font:inherit;font-size:18px;font-weight:500;border-radius:999px;padding:7px 22px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}
+button.ghost{border-color:var(--rule-2);color:var(--ink-2);background:transparent;font-weight:400}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.15)}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink-2);font-size:18px}
+.sw i{width:46px;height:26px;border-radius:999px;background:var(--faint);position:relative;transition:background .2s}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on i{background:var(--int)}.sw.on i:after{left:23px}
+.sp{flex:1}
+.top2{display:flex;gap:18px;align-items:center;white-space:nowrap;margin-top:-2px}
+.top2 .hint{font-family:var(--mono);font-size:15px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.legend{font-family:var(--mono);font-size:14px;color:var(--muted);margin-top:-4px}
+.legend i{display:inline-block;width:14px;height:12px;vertical-align:-1px;border-radius:2px;margin:0 4px 0 0}
+.chip{display:inline-flex;font-family:var(--mono);font-size:15px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--ink-2)}
+.chip.ex{background:var(--prep-t);color:var(--prep)}
+.chip.live{background:var(--ana-t);color:var(--ana)}
+.chip.bad{background:var(--bad-t);color:var(--bad)}
+.status{font-family:var(--mono);font-size:15px;color:var(--muted)}
+.status b{font-weight:500;color:var(--ink)}
+.msg{border-radius:6px;padding:8px 14px;font-size:16px;border:1.5px solid var(--bad);background:var(--bad-t);color:var(--bad);display:none;white-space:pre-wrap}
+.msg.show{display:block}
+.cols{display:grid;grid-template-columns:490px 1fr 450px;gap:22px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;gap:10px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:12px 16px}
+.fixed{background:var(--int-t);border:1.5px solid var(--int);border-radius:6px;padding:10px 14px}
+.fixed .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fixed .tag{font-weight:500;color:var(--int);font-size:18px}
+.fixed .ct{font-family:var(--mono);font-size:16px;color:var(--ink-2)}
+.fixed pre{margin:8px 0 0;max-height:220px;font-size:14px;color:var(--ink-2);background:var(--surface);border-radius:4px;padding:8px;display:none;overflow:auto;white-space:pre-wrap;font-family:var(--mono)}
+.fixed.open pre{display:block}
+.fixed .peek{font-family:var(--mono);font-size:15px;color:var(--ink-2);margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fixed.open .peek{display:none}
+.fixed button{padding:2px 12px;font-size:15px;margin-left:auto}
+.var{border:1.5px dashed var(--rule-2);border-radius:6px;padding:10px 14px;background:var(--surface);flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.var .tag{font-weight:500;font-size:18px}
+.var .q{font-family:var(--mono);font-size:15px;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:.04em}
+.var .a{font-size:18px;color:var(--ink);margin-top:2px;}
+.var .gold{margin-top:auto;padding-top:8px;font-family:var(--mono);font-size:15px;color:var(--muted)}
+.log{flex:1;min-height:0;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:8px 12px;overflow:auto;font-family:var(--mono);font-size:14.5px;line-height:1.4;color:var(--ink-2)}
+.log .l{padding:3px 0 3px 10px;border-left:4px solid var(--rule-2);margin-bottom:3px;overflow-wrap:anywhere}
+.log .l.ok{border-left-color:var(--ana)}
+.log .l.no{border-left-color:var(--faint)}
+.log .l.err{border-left-color:var(--bad);color:var(--bad);background:var(--bad-t)}
+.log .l.retry{border-left-color:var(--prep);color:var(--prep);background:var(--prep-t)}
+.log .l.hit{background:var(--int-t)}
+.log .empty{color:var(--muted);font-family:var(--sans);font-size:17px}
+.tot{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:18px;align-items:baseline}
+.tot .k{color:var(--ink-2)}
+.tot .v{font-family:var(--mono);font-size:19px;font-weight:500;text-align:right}
+.tot .v small{font-weight:400;font-size:15px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:150px 1fr 90px;gap:6px 10px;align-items:center;font-size:16px}
+.bars .w{height:22px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.bars .w i{display:block;height:100%;width:0;background:var(--faint);transition:width .3s}
+.bars .w i.m{background:var(--int)}
+.bars .n{font-family:var(--mono);font-size:15px;text-align:right}
+.mani{font-family:var(--mono);font-size:14.5px;line-height:1.5;color:var(--ink-2);display:grid;grid-template-columns:auto 1fr;gap:0 10px}
+.mani span:nth-child(odd){color:var(--muted)}
+.mani span:nth-child(even){word-break:break-all;color:var(--ink)}
+</style></head><body>
+<div class="wrap">
+  <div class="top">
+    <span class="ttl">Party ID from two open answers</span>
+    <span class="lab">Items</span>
+    <span class="seg" id="nseg"><button data-n="10" class="on">10</button><button data-n="20">20</button><button data-n="60">60</button></span>
+    <span class="lab">Concurrency</span>
+    <select id="conc"><option>1</option><option>2</option><option selected>4</option><option>8</option></select>
+    <button id="run">Run</button>
+    <button id="rec" class="ghost">Show recorded run</button>
+    <span class="sp"></span>
+    <span class="status" id="keystat">key: not loaded yet</span>
+    <span id="mode"></span>
+  </div>
+  <div class="top2">
+    <span class="sw" id="sw" role="switch" tabindex="0" aria-checked="false"><i></i><span id="swl">Caching off</span></span>
+    <span class="lab">Routing</span>
+    <span class="seg" id="rseg"><button data-r="free" class="on">Free</button><button data-r="session">session_id</button><button data-r="pinned">Pinned provider</button></span>
+    <span class="hint" id="rhint"></span>
+  </div>
+  <div class="msg" id="err"></div>
+  <div class="cols">
+    <div class="col">
+      <div class="lab">The request template</div>
+      <div class="fixed" id="fixed">
+        <div class="hd"><span class="tag">Same on every call</span><span class="ct" id="ptok"></span></div>
+        <div class="hd" style="margin-top:2px"><span class="status">system message · prefix</span><button class="ghost" id="ptog">Show</button></div>
+        <div class="peek" id="peek"></div>
+        <pre id="pre"></pre>
+      </div>
+      <div class="var">
+        <div class="tag">Changes on every call</div>
+        <div class="status" id="vid" style="margin-top:2px"></div>
+        <div class="q">Dislikes about the Republican party</div><div class="a" id="vrep"></div>
+        <div class="q">Dislikes about the Democratic party</div><div class="a" id="vdem"></div>
+        <div class="gold" id="vgold"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="row lab" style="display:flex;justify-content:space-between"><span>The log · one JSON line per call</span><span id="badge"></span></div>
+      <div class="legend"><i style="background:var(--int-t);border:1px solid var(--int)"></i>read from cache &nbsp;·&nbsp; bar: <i style="background:var(--ana)"></i>correct <i style="background:var(--faint)"></i>wrong</div>
+      <div class="log" id="log"><div class="empty">Nothing yet. Press Run, or Show recorded run.</div></div>
+    </div>
+    <div class="col">
+      <div class="lab">Running totals</div>
+      <div class="card"><div class="tot" id="tot"></div></div>
+      <div class="card">
+        <div class="lab" style="margin-bottom:6px">Cost of the input</div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="card" style="flex:1;min-height:0;overflow:hidden">
+        <div class="lab" style="margin-bottom:6px">Run manifest</div>
+        <div class="mani" id="mani"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let D=null,ENV=null,envErr=null,busy=false,abort=false,N=10,caching=false,routing='free',SESSION=null;
+const PIN_PROVIDER='anthropic';
+const RHINT={free:'no routing hints: OpenRouter picks a provider for each call',session:'session_id sent: calls with the same id are kept on one provider',pinned:'provider.order = ["'+PIN_PROVIDER+'"], allow_fallbacks = false, plus session_id'};
+const fmt=(x,d=0)=>x==null?'?':Number(x).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=x=>'$'+(x<0.01?x.toFixed(5):x.toFixed(4));
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function showErr(m){const e=$('err');e.textContent=m;e.classList.toggle('show',!!m)}
+
+async function sha16(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
+
+function parseEnv(txt){const o={};txt.split(/\r?\n/).forEach(l=>{l=l.trim();if(!l||l[0]==='#')return;l=l.replace(/^export\s+/,'');const i=l.indexOf('=');if(i<1)return;let k=l.slice(0,i).trim(),v=l.slice(i+1).trim();
+  if((v[0]==='"'&&v.endsWith('"'))||(v[0]==="'"&&v.endsWith("'")))v=v.slice(1,-1);else v=v.replace(/\s+#.*$/,'');o[k]=v});return o}
+async function loadEnv(){throw new Error('Live API calls require the presenter demo. Use the recorded examples here.')}
+async function keyStatus(){$('keystat').textContent='Student version · recorded examples'}
+
+function fill(it){return D.user_template.replace('{repdislikes}',it.repdislikes).replace('{demdislikes}',it.demdislikes)}
+function buildBody(it){
+  const sys=caching?[{type:'text',text:D.prefix,cache_control:{type:'ephemeral'}}]:D.prefix;
+  return{model:D.model,messages:[{role:'system',content:sys},{role:'user',content:fill(it)}],
+    response_format:{type:'json_schema',json_schema:D.schema},reasoning:{effort:'none'},max_tokens:400,usage:{include:true},...routeFields()}}
+function routeFields(){const o={};
+  if(routing!=='free'&&SESSION)o.session_id=SESSION;
+  if(routing==='pinned')o.provider={order:[PIN_PROVIDER],allow_fallbacks:false};
+  return o}
+
+function showItem(it,extra){
+  $('vid').textContent=it.id;$('vrep').textContent=it.repdislikes;$('vdem').textContent=it.demdislikes;
+  $('vgold').textContent='Gold label (kept back from the model): '+(it.label||it.gold)}
+
+// ---- state for totals
+let S;
+function resetS(){S={calls:0,correct:0,pt:0,ct:0,cw:0,out:0,cost:0,errs:0,started:null,finished:null,model_ret:null,mode:'live'}}
+function renderTot(n){
+  const est=S.pt*0.10/1e6+S.out*0.50/1e6;
+  $('tot').innerHTML=[
+   ['Calls',`${S.calls} <small>of ${n}</small>`],
+   ['Accuracy so far (vs gold)',S.calls?`${(100*S.correct/S.calls).toFixed(1)}% <small>${S.correct}/${S.calls}</small>`:'…'],
+   ['Input tokens',fmt(S.pt)],
+   ['Read from cache',`${fmt(S.ct)} <small>${S.pt?Math.round(100*S.ct/S.pt):0}%</small>`],
+   ['Written to cache',fmt(S.cw)],
+   ['Cost',usd(S.cost)]].map(([k,v])=>`<span class="k">${k}</span><span class="v">${v}</span>`).join('');
+  const mx=Math.max(est,S.cost,1e-9);
+  const row=(l,v,cls)=>`<span>${l}</span><div class="w"><i class="${cls}" style="width:${v/mx*100}%"></i></div><span class="n">${S.calls?usd(v):'…'}</span>`;
+  $('bars').innerHTML=row('Without caching<br><span class="status">estimate</span>',est,'')+row('This run<br><span class="status">billed</span>',S.cost,'m')
+    +(S.calls&&est>0?`<span></span><span class="status" style="grid-column:2/4">${S.cost<=est?'saving':'extra'} ${Math.abs(Math.round(100*(1-S.cost/est)))}% of the input bill</span>`:'')}
+function renderMani(m){
+  const rows=[['model_requested',m.req],['model_returned',m.ret||'…'],['prompt_sha256',m.psha],['schema_sha256',m.ssha],['n_inputs',m.n],['caching',m.cache?'on (cache_control: ephemeral)':'off'],['routing',m.routing||'free (no session_id)'],['started',m.started||'…'],['finished',m.finished||'…']];
+  $('mani').innerHTML=rows.map(([k,v])=>`<span>${k}</span><span>${esc(v)}</span>`).join('')}
+
+// ---- log
+function logLine(obj,cls){
+  const l=document.createElement('div');l.className='l '+cls;l.textContent=JSON.stringify(obj).replace(/,/g,',\u200b');
+  const lg=$('log');if(lg.querySelector('.empty'))lg.innerHTML='';lg.appendChild(l);lg.scrollTop=lg.scrollHeight;return l}
+function record(it,j,secs){
+  const x=j.usage||{},d=x.prompt_tokens_details||{};
+  let pred=null,conf=null,parseOk=false,raw='';
+  try{raw=j.choices[0].message.content;if(Array.isArray(raw))raw=raw.map(p=>p.text||'').join('');const o=JSON.parse(raw);
+    if(['Democrat','Independent','Republican'].includes(o.party)&&typeof o.confidence==='number'){pred=o.party;conf=o.confidence>1?o.confidence/100:o.confidence;parseOk=true}}catch(e){}
+  return{pred,conf,parseOk,raw,pt:x.prompt_tokens||0,out:x.completion_tokens||0,ct:d.cached_tokens||0,cw:d.cache_write_tokens||0,cost:x.cost||0,secs,provider:j.provider||null}}
+function add(it,r){
+  S.calls++;S.pt+=r.pt;S.out+=r.out;S.ct+=r.ct;S.cw+=r.cw;S.cost+=r.cost;
+  if(r.pred===it.label)S.correct++;
+  if(!r.parseOk){S.errs++;return logLine({id:it.id,error:'parse failure',raw:String(r.raw).slice(0,120),prompt_tokens:r.pt,cost:r.cost},'err')}
+  return logLine({id:it.id,gold:it.label,pred:r.pred,confidence:r.conf,seconds:+r.secs.toFixed(2),prompt_tokens:r.pt,cached_tokens:r.ct,cache_write_tokens:r.cw,cost:+r.cost.toFixed(7),...(r.provider?{provider:r.provider}:{})},
+    (r.ct>0?'hit ':'')+(r.pred===it.label?'ok':'no'))}
+
+// ---- live call with retry
+async function callOnce(it,key){
+  const h={'Content-Type':'application/json','Authorization':'Bearer '+key};
+  for(let a=0;;a++){
+    let r=null,why='';const t0=performance.now();
+    try{r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:h,body:JSON.stringify(buildBody(it))})}
+    catch(e){why='network error'}
+    if(r){
+      const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch(e){}
+      if(r.ok&&j&&j.choices)return{j,secs:(performance.now()-t0)/1000,attempts:a+1};
+      if(r.ok&&j&&j.error&&!j.choices){why='provider error '+(j.error.code||'')}
+      else if(r.status===429||r.status>=500){why='HTTP '+r.status}
+      else{const m=j&&j.error&&(j.error.message||j.error)||txt.slice(0,200);const e=new Error('HTTP '+r.status+': '+(typeof m==='string'?m:JSON.stringify(m)));e.fatal=(r.status===401||r.status===402||r.status===403);throw e}
+    }
+    if(a>=4){throw new Error(why+' after '+(a+1)+' attempts')}
+    const wait=Math.pow(2,a);logLine({id:it.id,retry:a+1,reason:why,wait_s:wait},'retry');await sleep(wait*1000)}}
+
+async function run(){
+  if(busy)return;showErr('');
+  let key;try{const e=await loadEnv();key=e.OPENROUTER_API_KEY;if(!key)throw new Error('OPENROUTER_API_KEY was not found in .env.')}catch(e){showErr(e.message);return}
+  busy=true;abort=false;setBusy(true);resetS();S.mode='live';
+  SESSION='ncrm-w2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+  $('log').innerHTML='';$('badge').innerHTML='<span class="chip live">live</span>';$('mode').innerHTML='<span class="chip">'+esc(D.model)+'</span>';
+  const items=D.items.slice(0,N),conc=caching?1:+$('conc').value;
+  const mani={req:D.model,ret:null,psha:await sha16(D.prefix),ssha:await sha16(JSON.stringify(D.schema)),n:N,cache:caching,routing:routing==='free'?'free (no session_id)':routing==='session'?'session_id '+SESSION:'pinned '+PIN_PROVIDER+', no fallbacks, session_id',started:new Date().toISOString().replace(/\.\d+Z$/,'Z'),finished:null};
+  renderMani(mani);renderTot(N);let next=0;
+  async function worker(){
+    while(next<items.length&&!abort){const it=items[next++];showItem(it);
+      try{const {j,secs}=await callOnce(it,key);mani.ret=j.model||mani.ret;add(it,record(it,j,secs))}
+      catch(e){S.calls++;S.errs++;logLine({id:it.id,error:e.message},'err');if(e.fatal){abort=true;showErr('Stopped: '+e.message)}}
+      renderTot(N);renderMani(mani)}}
+  await Promise.all(Array.from({length:conc},worker));
+  mani.finished=new Date().toISOString().replace(/\.\d+Z$/,'Z');renderMani(mani);
+  if(S.errs&&!abort)showErr(S.errs+' of '+N+' calls did not give a usable answer. They are in the log.');
+  busy=false;setBusy(false)}
+
+// ---- recorded replay
+async function replay(){
+  if(busy)return;showErr('');busy=true;abort=false;setBusy(true);
+  const psha=await sha16(D.prefix),ssha=await sha16(JSON.stringify(D.schema));
+  for(const name of ['cache_off','cache_on']){
+    if(abort)break;
+    const recs=D.recorded[name],man=D.manifests[name];resetS();S.mode='rec';
+    $('log').innerHTML='';
+    $('badge').innerHTML=`<span class="chip ex">recorded 25 Nov 2026 · ${name==='cache_on'?'caching on':'caching off'}</span>`;
+    $('mode').innerHTML='<span class="chip ex">recorded 25 Nov 2026</span>';
+    const mani={req:man.model,ret:recs[0].model_returned,psha:man.prompt_sha,ssha:ssha,n:man.n_inputs,cache:man.cache,routing:'free (no session_id)',started:recs[0].ts.replace('+00:00','Z'),finished:null};
+    renderMani(mani);renderTot(recs.length);
+    for(const r of recs){
+      if(abort)break;
+      const it=D.items.find(i=>i.id===r.id)||{id:r.id,label:r.gold,repdislikes:'',demdislikes:''};showItem(it);
+      const j={choices:[{message:{content:JSON.stringify({party:r.pred,confidence:Math.round(r.confidence*100)})}}],usage:r.usage};
+      const rr=record(it,j,r.seconds);rr.conf=r.confidence;if(!r.parse_ok){rr.parseOk=false;rr.raw=''}
+      add(it,rr);renderTot(recs.length);await sleep(70)}
+    mani.finished=man.finished.replace('+00:00','Z');renderMani(mani);
+    const sm=D.summary[name];
+    $('log').appendChild(Object.assign(document.createElement('div'),{className:'empty',style:'margin-top:8px',textContent:`Recorded run: ${sm.n} calls, ${fmt(sm.prompt_tokens)} input tokens, ${usd(sm.cost)}, ${sm.wall_s} s wall time${name==='cache_on'?' (one call at a time)':' (8 workers)'}.`}));
+    $('log').scrollTop=$('log').scrollHeight;
+    if(name==='cache_off'&&!abort)await sleep(2800)}
+  busy=false;setBusy(false)}
+
+function setBusy(b){['run','rec'].forEach(i=>$(i).disabled=b);$('conc').disabled=b||caching;[...$('rseg').children].forEach(x=>x.disabled=b);[...$('nseg').children].forEach(x=>x.disabled=b);$('sw').style.pointerEvents=b?'none':''}
+function setCaching(on){caching=on;$('sw').classList.toggle('on',on);$('sw').setAttribute('aria-checked',on);$('swl').textContent=on?'Caching on':'Caching off';$('conc').disabled=on||busy;
+  if(on)$('conc').value='1'}
+$('sw').onclick=()=>setCaching(!caching);
+$('sw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setCaching(!caching)}};
+$('nseg').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;N=+b.dataset.n;[...$('nseg').children].forEach(x=>x.classList.toggle('on',x===b))};
+function setRouting(r){routing=r;[...$('rseg').children].forEach(x=>x.classList.toggle('on',x.dataset.r===r));$('rhint').textContent=RHINT[r]}
+$('rseg').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;setRouting(b.dataset.r)};
+setRouting('free');
+$('run').onclick=run;$('rec').onclick=replay;
+$('ptog').onclick=()=>{const f=$('fixed').classList.toggle('open');$('ptog').textContent=f?'Hide':'Show'};
+
+async function init(){
+  try{const r=await fetch('data/demo1.json');if(!r.ok)throw 0;D=await r.json()}
+  catch(e){showErr('Could not load data/demo1.json. Serve the course folder over localhost (python3 -m http.server) and open this page from http://localhost:8000/ .');return}
+  $('ptok').textContent='3,795 tokens (as Claude counts them)';
+  $('peek').textContent=D.prefix;$('pre').textContent=D.prefix;
+  showItem(D.items[0]);resetS();renderTot(N);
+  renderMani({req:D.model,ret:null,psha:await sha16(D.prefix),ssha:await sha16(JSON.stringify(D.schema)),n:N,cache:caching,started:null,finished:null});
+  $('mode').innerHTML='<span class="chip">'+esc(D.model)+'</span>';
+  keyStatus()}
+init();
+
+// Inside the deck's iframe: the deck steals focus from any iframe the moment it is clicked (its window 'blur' handler),
+// so typing went nowhere. That handler only acts when the parent's activeElement is an IFRAME, so report this frame as <body>
+// to the parent, and hand the arrow keys back to the deck ourselves.
+try{const pw=window.parent;if(pw&&pw!==window){
+  const get=Object.getOwnPropertyDescriptor(pw.Document.prototype,'activeElement').get;
+  Object.defineProperty(pw.document,'activeElement',{configurable:true,get(){const a=get.call(pw.document);return a&&a===window.frameElement?pw.document.body:a}});
+  const isTxt=t=>t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='checkbox'));
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&isTxt(e.target)){e.target.blur();pw.focus();e.preventDefault();return}
+    if(isTxt(e.target)||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(['ArrowRight','ArrowLeft','PageDown','PageUp'].includes(e.key)||(e.key===' '&&e.target===document.body)){e.preventDefault();pw.dispatchEvent(new pw.KeyboardEvent('keydown',{key:e.key,bubbles:true,cancelable:true}))}})}}catch(err){}
+</script></body></html>

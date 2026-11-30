@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor prompting guides: click a card to open the page</title>
+<style>
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-400.ttf);font-weight:400}
+@font-face{font-family:"Plex";src:url(../fonts/ibm-plex-sans-500.ttf);font-weight:500}
+@font-face{font-family:"PlexMono";src:url(../fonts/ibm-plex-mono-400.ttf);font-weight:400}
+:root{--paper:#f6f4ef;--surface:#fffefb;--ink:#1f1e1b;--ink-2:#4a4843;--muted:#77736b;--rule:#e3dfd7;--rule-2:#cfcac0;--int:#2d5f8b;--int-t:#d3e3f2;--sans:"Plex",system-ui,sans-serif;--mono:"PlexMono",ui-monospace,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);padding:18px 22px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.g{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:10px;padding:20px 22px;height:346px;display:flex;flex-direction:column;transition:box-shadow .12s,border-color .12s}
+.g:hover,.g:focus-visible{box-shadow:0 4px 18px rgba(31,30,27,.12);border-color:var(--rule-2);border-top-color:var(--int)}
+.pub{font-family:var(--mono);font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.g h4{margin:8px 0 4px;font-size:25px;font-weight:500;line-height:1.2}
+.meta{font-family:var(--mono);font-size:15px;color:var(--muted);margin-bottom:12px;line-height:1.35}
+.g p{margin:0;font-size:20px;color:var(--ink-2);line-height:1.35;flex:1}
+.open{font-family:var(--mono);font-size:15px;color:var(--int);margin-top:8px}
+.hint{font-family:var(--mono);font-size:15px;color:var(--muted);margin-top:16px}
+#ov{position:fixed;inset:0;background:var(--paper);display:none;flex-direction:column;padding:14px 22px 18px}
+#ov.on{display:flex}
+.bar{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.bar .t{flex:1;min-width:0}.bar .t .pub{font-size:14px}.bar .t b{font-size:23px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{font:inherit;font-family:var(--mono);font-size:16px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer}
+.btn:hover{background:var(--ink);color:#fff}
+.wrap{position:relative;flex:1;border:1px solid var(--rule-2);border-radius:10px;overflow:hidden;background:#fff}
+.wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.note{position:absolute;left:0;right:0;top:0;padding:10px 16px;background:var(--int-t);font-size:16px;color:var(--ink);font-family:var(--mono);z-index:2;display:none}
+</style></head><body>
+<div class="grid" id="grid"></div>
+<div class="hint">Click a card to open the guide. Needs a network connection. Anthropic and Google do not allow their pages to be embedded, so those two open in a separate window.</div>
+<div id="ov"><div class="bar"><div class="t"><div class="pub" id="opub"></div><b id="otitle"></b></div><button class="btn" id="obtn">Open in a new window ↗</button><button class="btn" id="cls">Close ✕</button></div><div class="wrap"><div class="note" id="onote">If the page stays blank, the site refuses to be embedded: use “Open in a new window”.</div><iframe id="fr" title="Guide" referrerpolicy="no-referrer"></iframe></div></div>
+<script>
+const G=[{"pub": "OpenAI", "title": "GPT-4.1 Prompting Guide", "meta": "Cookbook · 14 Apr 2025", "blurb": "Agent prompts: add persistence, tool-calling and optional planning reminders.", "url": "https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide", "frame": true}, {"pub": "OpenAI", "title": "GPT-5 prompting guide", "meta": "Cookbook · 7 Aug 2025", "blurb": "Contradictory instructions waste reasoning tokens as the model tries to reconcile them.", "url": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide", "frame": true}, {"pub": "Anthropic", "title": "Prompting Claude Opus 5.5", "meta": "Claude Platform Docs · no date shown", "blurb": "Set the effort level explicitly and raise max_tokens; treat a text-only end of turn as a progress report, not completion.", "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5", "frame": false}, {"pub": "Google", "title": "Developer's guide to Gemini 4 Neon", "meta": "Gemini Enterprise Agent Platform · updated 20 Nov 2026", "blurb": "Custom temperature and top-p are ignored; control reasoning with thinking_level and the output with a response schema.", "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-neon", "frame": false}, {"pub": "Meta", "title": "Prompt engineering · How-to Guides", "meta": "Llama docs · no date shown", "blurb": "Add retrieved facts; tell the model to say when it does not know.", "url": "https://dev.meta.ai/llama/docs/how-to-guides/prompting", "frame": true}, {"pub": "Mistral AI", "title": "Prompting", "meta": "Mistral documentation · no date shown", "blurb": "Replace vague words with measures; use worded rating scales.", "url": "https://docs.mistral.ai/guides/prompting_capabilities/", "frame": true}, {"pub": "Alibaba Cloud", "title": "Text-to-text prompt guide", "meta": "Model Studio (Qwen) · updated 11 Oct 2026", "blurb": "Mark content blocks with unique separators such as ###.", "url": "https://www.alibabacloud.com/help/en/model-studio/prompt-engineering-guide", "frame": true}, {"pub": "DeepSeek", "title": "Thinking Mode", "meta": "API docs · no date shown", "blurb": "In thinking mode, temperature and penalties are accepted but have no effect.", "url": "https://api-docs.deepseek.com/guides/thinking_mode", "frame": true}];
+const $=id=>document.getElementById(id);
+function esc(x){return x.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+$('grid').innerHTML=G.map((g,i)=>`<button class="g" data-i="${i}"><div class="pub">${esc(g.pub)}</div><h4>${esc(g.title)}</h4><div class="meta">${esc(g.meta)}</div><p>${esc(g.blurb)}</p><div class="open">${g.frame?'open here ↗':'opens in a new window ↗'}</div></button>`).join('');
+function popup(u){const w=1240,h=860;window.open(u,'guide','popup=yes,width='+w+',height='+h+',left='+Math.max(0,(screen.width-w)/2)+',top=60,noopener,noreferrer')}
+let cur=null;
+function openG(i){cur=G[i];
+  if(!cur.frame){popup(cur.url);return}
+  $('opub').textContent=cur.pub;$('otitle').textContent=cur.title;
+  $('fr').src=cur.url;$('ov').classList.add('on');$('onote').style.display='block';setTimeout(()=>{$('onote').style.display='none'},6000)}
+function closeG(){$('ov').classList.remove('on');$('fr').src='about:blank';cur=null}
+$('grid').onclick=e=>{const b=e.target.closest('.g');if(b)openG(+b.dataset.i)};
+$('cls').onclick=closeG;$('obtn').onclick=()=>cur&&popup(cur.url);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur){closeG();e.stopPropagation()}});
+try{const pw=window.parent;if(pw&&pw!==window){
+  const get=Object.getOwnPropertyDescriptor(pw.Document.prototype,'activeElement').get;
+  Object.defineProperty(pw.document,'activeElement',{configurable:true,get(){const a=get.call(pw.document);return a&&a===window.frameElement?pw.document.body:a}});
+  addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||cur)return;
+    if(['ArrowRight','ArrowLeft','PageDown','PageUp'].includes(e.key)){e.preventDefault();pw.dispatchEvent(new pw.KeyboardEvent('keydown',{key:e.key,bubbles:true,cancelable:true}))}})}}catch(err){}
+</script></body></html>
